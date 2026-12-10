@@ -1,3 +1,4 @@
+<img width="2560" height="1920" alt="11" src="https://github.com/user-attachments/assets/ccdc5b45-3313-4c8d-898f-4c9e1b1c964f" />
 # Projet final ATR 2026 – Feux de circulation
 
 ## Présentation du projet
