@@ -1,0 +1,12 @@
+Validation effectuee sur ordinateur, pas sur la carte ESP32.
+- g++ avec API Arduino / FreeRTOS simulees : scenario de 38 secondes, PASS.
+  Demarrage rouge integral, sortie virage, urgence avec compteur fige,
+  reprise apres rouge integral, impulsion ISR breve, conflit memorise,
+  clignotement, refus rearmement pendant conflit, rearmement apres liberation,
+  demande PB1, absence de verts incompatibles dans les etats observes,
+  3800 appels simules de rafraichissement watchdog.
+- node --check data/script.js : PASS.
+- Chromium, donnees injectees : PASS (normal, PB4, urgence, conflit, reset,
+  deconnexion, aucun bouton virtuel).
+- Compilation PlatformIO, mesures de tension, televersement, essais physiques
+  et declenchement reel du watchdog : NON REALISES dans cet environnement.

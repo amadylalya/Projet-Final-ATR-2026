@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATR — Supervision de l’intersection</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header><div><span class="kicker">PROJET FINAL ATR 2026</span><h1>Feux de circulation</h1><p>Cégep de l’Outaouais · Supervision en lecture seule</p></div><span id="connection" class="connection" role="status">Connexion…</span></header>
+  <main>
+    <section class="summary" aria-label="État de la séquence">
+      <div><span>Phase actuelle</span><strong id="phase">—</strong></div>
+      <div><span>Temps restant</span><strong id="remaining">—</strong></div>
+      <div><span>Dernier signal reçu</span><strong id="last">—</strong></div>
+    </section>
+    <section class="security" aria-label="État de sécurité">
+      <div><span>Mode de fonctionnement</span><strong id="mode">—</strong></div>
+      <div><span>Conflit · GPIO41</span><strong id="conflict">—</strong></div>
+      <div><span>Urgence · GPIO42</span><strong id="emergency">—</strong></div>
+      <div><span>Réarmement · GPIO47</span><strong id="reset">—</strong></div>
+      <div><span>Watchdog intersection</span><strong id="watchdog">—</strong></div>
+    </section>
+    <div class="layout">
+      <section class="panel"><h2>Intersection</h2><p class="sub">État des feux commandés par l’ESP32</p>
+        <div class="map" id="map" aria-label="Les quatre directions de l’intersection">
+          <div class="road road-v"></div><div class="road road-h"></div>
+          <div class="dash dash-v1"></div><div class="dash dash-v2"></div><div class="dash dash-h1"></div><div class="dash dash-h2"></div>
+          <div class="crossing crossing-n"></div><div class="crossing crossing-s"></div><div class="crossing crossing-w"></div><div class="crossing crossing-e"></div>
+          <span class="center">N ↑</span>
+        </div>
+        <p class="note">Nord et Sud partagent le feu C (PC4 à PC6). Ouest = A (PA0 à PA3), Est = B (PC0 à PC3), selon le code fourni.</p>
+        <h3>Feux piétons</h3><div id="walks" class="walk-grid"></div>
+      </section>
+      <section class="panel"><h2>Demandes de passage</h2><p class="sub">Les indicateurs réagissent aux boutons de la maquette.</p>
+        <h3>Véhicules</h3><div class="requests" id="vehicles"></div>
+        <h3>Piétons</h3><div class="requests" id="pedestrians"></div>
+        <p class="note">Un signal récent est mis en évidence pendant 3 secondes. Une demande mémorisée peut être effacée dès qu’elle est servie ; son dernier signal reste affiché.</p>
+      </section>
+    </div>
+    <p class="foot" id="notice">En attente des données de l’ESP32.</p>
+    <footer>ESP32-S3 · FreeRTOS · HTML / CSS / JavaScript · Maquette pédagogique</footer>
+  </main>
+</body></html>

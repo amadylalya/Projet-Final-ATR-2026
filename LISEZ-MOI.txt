@@ -1,0 +1,98 @@
+PROJET FINAL ATR 2026 — INTERSECTION + SUPERVISION + SECURITE
+
+1. CONTENU
+Projet PlatformIO Arduino ESP32-S3, avec les classes existantes et Securite.h/.cpp.
+Le brochage de la maquette fourni, ses huit signaux PB et ses sept phases sont
+conserves. Le programme a ete corrige pour ajouter un rouge integral de 1 s
+au demarrage, apres le virage protege, apres un rearmement et avant une reprise
+apres urgence. Les deux phases de rouge integral deja presentes sont conservees.
+Si le virage protege est suivi d'une demande de l'autre axe, le programme passe
+par le rouge integral puis au vert de cet axe, sans afficher un jaune fictif.
+La politique de demandes et le minimum de 5 s de marche pieton sont conserves
+hors des arrets de securite. Les clignotements pietons sont restaures si actifs
+avant la pause. Les axes et noms correspondent au pins.h fourni, a confirmer
+physiquement si l'orientation Nord/Sud de la maquette est differente.
+
+2. BRANCHEMENT DES TROIS NOUVELLES ENTREES
+Ne pas modifier les GPIO deja raccordes. Hors tension, apres verification
+qu'ils sont libres sur votre carte, ajouter trois boutons poussoirs a contact
+sec, normalement ouverts, entre les GPIO suivants et le GND de l'ESP32 :
+  GPIO41 -- bouton CONFLIT -- GND
+  GPIO42 -- bouton URGENCE -- GND
+  GPIO47 -- bouton REARMEMENT -- GND
+Tous utilisent INPUT_PULLUP (appui = LOW). Aucun 3,3 V ou 5 V sur les contacts.
+Ces GPIO sont des choix proposes; modifier les trois definitions a la fin de
+include/pins.h si le montage utilise deja ces broches.
+Ne pas brancher une sortie 5 V de la maquette directement a l'ESP32.
+Ne pas confondre PC7 (GPIO40, RAZ des bascules PB) et le nouveau rearmement.
+L'entree conflit simule le signal d'un moniteur de conflit externe, selon
+l'enonce. Ce n'est pas une mesure independante des DELs physiques.
+
+3. FONCTIONNEMENT
+- Conflit : une impulsion sur GPIO41 declenche une interruption FALLING.
+  L'ISR donne un semaphore binaire a la tache Intersection, qui est seule
+  autorisee a commander les feux. Tous les rouges vehicules clignotent
+  (500 ms allumes, 500 ms eteints); tous les pietons restent a l'arret.
+  L'etat reste memorise apres relachement. Le conflit a priorite sur l'urgence.
+- Reinitialisation : relacher le conflit puis appuyer sur GPIO47 (anti-rebond
+  40 ms). Un nouvel appui est necessaire si le conflit etait encore actif.
+  Les demandes precedentes sont effacees, puis reprise au debut du cycle
+  apres une seconde tout rouge. Si l'urgence est maintenue, reste au rouge.
+- Urgence : maintenir GPIO42 appuye pendant le passage du vehicule.
+  Tous les feux vehicules et pietons passent au rouge fixe. La phase et son
+  temps restant sont memorises. Relacher, attendre 1 s tout rouge, puis reprise
+  de la phase interrompue, ou de la suivante si elle etait deja terminee.
+- Watchdog : Task Watchdog de 5 secondes, taches Intersection et Moniteur
+  inscrites explicitement. La boucle Intersection le nourrit meme pendant
+  le conflit et l'urgence. Le moniteur serie attend au plus 250 ms sa file.
+  Un blocage peut provoquer un redemarrage; le programme redemarre en mode
+  conflit apres un reset watchdog/panic signale par ESP-IDF. Aucun dispositif
+  ne garantit l'etat des DELs pendant le reset materiel lui-meme.
+- Le serveur Web (coeur 0, priorite 1) reste en lecture seule : il lit une
+  copie par file FreeRTOS et ne commande aucune sortie. Le Web affiche les
+  commandes des feux, les demandes PB, les signaux de securite et la phase.
+  L'indicateur watchdog confirme l'inscription de la tache Intersection,
+  non la mesure physique du chien de garde. Pas de bouton virtuel.
+
+4. INSTALLATION
+A. Conserver l'ancien projet fonctionnel comme sauvegarde. Decompresser ce ZIP.
+B. VS Code > Fichier > Ouvrir un dossier > Projet_ATR_Securite.
+   Le fichier platformio.ini doit etre a la racine du dossier ouvert.
+C. Fermer Thonny et le moniteur serie. PlatformIO > Build (coche).
+D. Apres compilation reussie, envoyer le firmware avec Upload (fleche).
+   Tester d'abord sur la carte seule, puis sur la maquette apres raccordement
+   hors tension et validation des niveaux logiques.
+E. PlatformIO > Project Tasks > esp32-s3-devkitm-1 > Platform >
+   Upload Filesystem Image (LittleFS). Cette operation remplace les anciens
+   fichiers du systeme de fichiers de l'ESP32.
+F. Redemarrer la carte. Connecter le PC au Wi-Fi ATR-Feux.
+   Mot de passe : ATR2026demo. Accepter la connexion sans Internet.
+   Navigateur : http://192.168.4.1
+G. Ouvrir le moniteur serie a 115200 bauds. Les modes et les phases sont traces.
+   Conserver la methode de connexion serie qui fonctionnait deja.
+   GPIO19 est utilise par PC6 : ne pas activer l'USB CDC natif sans verifier
+   le montage. La configuration esp32-s3-devkitm-1 d'origine est conservee.
+
+5. ESSAIS A FAIRE AU LABORATOIRE
+- Cycle normal : verifier les deux axes, fleches, jaunes et rouge integral.
+- Appui PB0 a PB7 : verifier l'indication Web et l'effet sur la sequence.
+- Conflit bref : relacher et verifier que le rouge continue de clignoter.
+- Reset pendant conflit maintenu : doit etre refuse.
+- Relacher conflit et faire un nouvel appui reset : retour au debut.
+- Urgence durant un vert : tout rouge, compteur en pause; relacher, verifier
+  le degagement de 1 s puis reprise avec le temps restant.
+- Conflit durant urgence : conflit prioritaire et memorise.
+- Watchdog : ne tester un blocage volontaire qu'avec les sorties de la
+  maquette debranchees; verifier le redemarrage et le mode conflit.
+- Couper la connexion Wi-Fi : le programme continue, page hors connexion.
+
+6. VALIDATION ET LIMITES
+Verification C++ et scenario logique realises avec une horloge, des GPIO,
+semaphores et files simules sur ordinateur. Verification de l'interface dans
+Chromium avec donnees injectees. Aucun firmware ESP32 n'a ete compile ni
+televerse dans ce nouvel environnement; effectuer Build et les essais reels.
+Les sources ne prouvent pas la compatibilite electrique de chaque entree de
+la maquette. La configuration materielle reste a confirmer. Projet uniquement
+pedagogique; non destine a commander des feux routiers reels.
+Renseigner les noms des auteurs reels dans les en-tetes; publier le projet
+sur GitHub avec les commits reels de l'equipe. Pas de faux historique.
